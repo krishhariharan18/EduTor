@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% block title %}Analytics Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-6 fade-up flex justify-between items-end">
+    <div>
+        <h2 class="font-heading text-2xl font-bold mb-1 border-b border-purple-500 pb-2 inline-block">Institutional Insights</h2>
+        <p class="text-slate-400 text-sm mt-2">Data-driven perspectives on performance.</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 gap-8 mb-8">
+    <!-- Attendance Bar Chart -->
+    <div class="glass-card p-6 fade-up-delay-1 border-t-[3px] border-t-indigo-500">
+        <h3 class="font-heading text-lg font-bold mb-6 flex justify-between">
+            <span>Course Attendance Overview</span>
+            <span class="text-xs uppercase bg-indigo-500/20 text-indigo-300 px-2 py-1 rounded">Avg %</span>
+        </h3>
+        <div class="h-64 relative w-full">
+            <canvas id="attChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Grade Distribution Doughnut Chart -->
+    <div class="glass-card p-6 fade-up-delay-2 border-t-[3px] border-t-purple-500">
+        <h3 class="font-heading text-lg font-bold mb-6 flex justify-between">
+            <span>Grade Distribution</span>
+            <span class="text-xs uppercase bg-purple-500/20 text-purple-300 px-2 py-1 rounded">Overall</span>
+        </h3>
+        <div class="h-64 relative w-full flex justify-center">
+            <canvas id="gradeChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-3 gap-8">
+    <!-- CGPA Trend Line Chart -->
+    <div class="col-span-2 glass-card p-6 fade-up-delay-3 border-t-[3px] border-t-emerald-500">
+        <h3 class="font-heading text-lg font-bold mb-6">CGPA Trend</h3>
+        <div class="h-64 relative w-full">
+            <canvas id="cgpaChart"></canvas>
+        </div>
+    </div>
+
+    <!-- At-Risk Panel (Faculty/Admin only) -->
+    {% if current_user.role != 'student' %}
+    <div class="col-span-1 glass-card p-6 fade-up-delay-3 border-t-[3px] border-t-red-500">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="font-heading text-lg font-bold">At-Risk Students</h3>
+            <button class="text-xs btn-ghost py-1 px-2 border-white/10 uppercase tracking-widest font-bold">Export</button>
+        </div>
+        <div id="atRiskContainer" class="space-y-3">
+            <div class="text-center py-10 opacity-50"><p>Loading...</p></div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    // Global dark theme configuration for Chart.js
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = "'DM Sans', sans-serif";
+    Chart.defaults.scale.grid.color = 'rgba(255, 255, 255, 0.05)';
+
+    // Load Attendance Data
+    fetch('{{ url_for("analytics.api_attendance") }}')
+        .then(res => res.json())
+        .then(data => {
+            new Chart(document.getElementById('attChart'), {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'Attendance %',
+                        data: data.data,
+                        backgroundColor: 'rgba(99, 102, 241, 0.5)',
+                        borderColor: 'rgb(99, 102, 241)',
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    }
+                }
+            });
+        });
+
+    // Load Grade Distribution Data
+    fetch('{{ url_for("analytics.api_grade_dist") }}')
+        .then(res => res.json())
+        .then(data => {
+            new Chart(document.getElementById('gradeChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.data,
+                        backgroundColor: [
+                            '#34d399', // O
+                            '#818cf8', // A+
+                            '#60a5fa', // A
+                            '#fbbf24', // B+
+                            '#f97316', // B
+                            '#a78bfa', // C
+                            '#ef4444'  // F
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#0a0f1e' // Navy background matches hole
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'right' } 
+                    },
+                    cutout: '65%'
+                }
+            });
+        });
+
+    // Load CGPA Trend Data
+    fetch('{{ url_for("analytics.api_cgpa") }}')
+        .then(res => res.json())
+        .then(data => {
+            new Chart(document.getElementById('cgpaChart'), {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        label: 'CGPA',
+                        data: data.data,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { min: 0, max: 10 }
+                    }
+                }
+            });
+        });
+</script>
+
+{% if current_user.role != 'student' %}
+<script>
+    // Load At-Risk Students
+    fetch('{{ url_for("analytics.api_at_risk") }}')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('atRiskContainer');
+            if (data.length === 0) {
+                container.innerHTML = '<div class="text-sm text-slate-500 text-center py-8">No at-risk students identified.</div>';
+                return;
+            }
+            container.innerHTML = data.map(s => 
+                '<div class="flex items-start gap-4 p-3 bg-red-500/5 border border-red-500/20 rounded-xl">' +
+                    '<div class="mt-1 text-red-500 text-lg">⚠️</div>' +
+                    '<div>' +
+                        '<div class="font-bold text-slate-200 text-sm">' + s.name + ' <span class="text-xs bg-slate-800 text-slate-400 px-1 py-0.5 ml-1 rounded font-normal font-mono">' + s.roll + '</span></div>' +
+                        '<div class="text-xs text-red-300 mt-1">' + s.issue + '</div>' +
+                    '</div>' +
+                '</div>'
+            ).join('');
+        });
+</script>
+{% endif %}
+{% endblock %}

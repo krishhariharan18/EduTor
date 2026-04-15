@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% block title %}Gradebook - {{ course.code }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 fade-up">
+    <a href="{{ url_for('faculty.dashboard') }}" class="text-sm text-slate-400 hover:text-white">&larr; Back to Dashboard</a>
+</div>
+
+<div class="glass-card p-6 fade-up-delay-1">
+    <div class="flex gap-4 border-b border-white/10 mb-6">
+        <button onclick="switchTab('tab-subs')" class="tab-btn px-4 py-3 font-semibold text-sm active border-b-2 border-indigo-500 text-indigo-400 transition-colors">Submissions</button>
+        <button onclick="switchTab('tab-external')" class="tab-btn px-4 py-3 font-semibold text-sm text-slate-400 hover:text-slate-200 transition-colors">Final Exam Marks</button>
+        <button onclick="switchTab('tab-gradebook')" class="tab-btn px-4 py-3 font-semibold text-sm text-slate-400 hover:text-slate-200 transition-colors">Gradebook</button>
+    </div>
+
+    <!-- Submissions Tab -->
+    <div id="tab-subs" class="tab-content transition-opacity duration-300">
+        <div class="overflow-x-auto rounded-lg border border-white/5">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Assignment</th>
+                        <th>File/Quiz</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                        {% for sub in s.subs %}
+                        <tr>
+                            <td>
+                                <div class="font-medium">{{ s.name }}</div>
+                                <div class="text-xs text-slate-400 font-mono">{{ s.roll_no }}</div>
+                            </td>
+                            <td>
+                                {% set assign = assignments|selectattr('assignment_id', 'equalto', sub.assignment_id)|first %}
+                                {{ assign.title if assign else 'Unknown' }}
+                            </td>
+                            <td>
+                                {% if sub.type == 'submission' %}
+                                    <a href="{{ sub.file_url }}" target="_blank" class="text-indigo-400 hover:underline text-xs flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> {{ sub.file_name }}</a>
+                                {% else %}
+                                    <span class="text-xs uppercase bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded border border-purple-500/30 font-bold">Quiz</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if sub.status == 'graded' %}
+                                    <span class="badge-present text-[10px]">Graded ({{ sub.marks_obtained }})</span>
+                                {% else %}
+                                    <span class="badge-late text-[10px]">Needs Review</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <form action="{{ url_for('faculty.grade_submission', submission_id=sub._id) }}" method="POST" class="flex gap-2 justify-end items-center">
+                                    <input type="number" step="0.5" name="marks" value="{{ sub.marks_obtained|default(0) }}" class="glass-input text-xs py-1 px-2 w-16 text-center shadow-inner" placeholder="Marks">
+                                    <input type="text" name="feedback" value="{{ sub.feedback|default('') }}" class="glass-input text-xs py-1 px-2 w-32" placeholder="Feedback...">
+                                    <button type="submit" class="btn-primary py-1 px-3 text-xs shadow-none">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- External Marks Tab -->
+    <div id="tab-external" class="tab-content hidden transition-opacity duration-300">
+        <div class="overflow-x-auto rounded-lg border border-white/5 max-w-3xl">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Name</th>
+                        <th>Internal (50)</th>
+                        <th>External (50)</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td class="font-mono text-slate-400">{{ s.roll_no }}</td>
+                        <td class="font-medium">{{ s.name }}</td>
+                        <td class="font-bold text-slate-300">{{ s.grade_doc.internal_total_obtained if s.grade_doc else '0' }}</td>
+                        <td>
+                            <form action="{{ url_for('faculty.set_external_marks', course_id=course._id) }}" method="POST" class="flex items-center gap-2">
+                                <input type="hidden" name="student_id" value="{{ s._id }}">
+                                <input type="number" step="0.5" max="50" min="0" name="external_marks" value="{{ s.grade_doc.external_score_out_of_50 if s.grade_doc and s.grade_doc.external_score_out_of_50 != None else '' }}" class="glass-input py-1 px-2 w-20 text-center font-bold" placeholder="Select">
+                        </td>
+                        <td class="text-right">
+                                <button type="submit" class="btn-primary py-1 px-3 text-xs">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Gradebook Tab -->
+    <div id="tab-gradebook" class="tab-content hidden transition-opacity duration-300">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="font-semibold text-slate-300">Final Results Overview</h3>
+            <form action="{{ url_for('faculty.publish_grades', course_id=course._id) }}" method="POST">
+                <button type="submit" class="text-xs bg-indigo-500 hover:bg-indigo-600 text-white px-3 py-1.5 rounded-lg border border-indigo-400 shadow-lg shadow-indigo-500/20 font-bold tracking-wide transition-all">PUBLISH ALL GRADES</button>
+            </form>
+        </div>
+        <div class="overflow-x-auto rounded-lg border border-white/5">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Roll No</th>
+                        <th>Name</th>
+                        <th>Internal</th>
+                        <th>External</th>
+                        <th>Total</th>
+                        <th>Grade</th>
+                        <th>Result</th>
+                        <th class="text-center">Published</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in students %}
+                    <tr>
+                        <td class="font-mono text-slate-400">{{ s.roll_no }}</td>
+                        <td class="font-medium">{{ s.name }}</td>
+                        <td>{{ s.grade_doc.internal_total_obtained if s.grade_doc else '-' }}</td>
+                        <td>{{ s.grade_doc.external_score_out_of_50 if s.grade_doc and s.grade_doc.external_score_out_of_50 != None else '-' }}</td>
+                        <td class="font-bold text-white">{{ s.grade_doc.total_score if s.grade_doc and s.grade_doc.total_score != None else '-' }}</td>
+                        <td class="font-heading font-black text-lg grade-{{ s.grade_doc.grade | replace('+', 'p') }}">{{ s.grade_doc.grade if s.grade_doc and s.grade_doc.grade else '-' }}</td>
+                        <td class="text-xs uppercase font-bold tracking-wider {% if s.grade_doc and s.grade_doc.result == 'pass' %}text-emerald-400{% elif s.grade_doc and s.grade_doc.result == 'withheld' %}text-amber-400{% else %}text-red-400{% endif %}">
+                            {{ s.grade_doc.result if s.grade_doc else 'N/A' }}
+                        </td>
+                        <td class="text-center text-lg">
+                            {% if s.grade_doc and s.grade_doc.published %}✅{% else %}❌{% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

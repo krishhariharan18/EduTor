@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% block title %}{{ course.code }} - {{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 fade-up">
+    <a href="{{ url_for('students.dashboard') }}" class="text-sm text-slate-400 hover:text-white">&larr; Back to Dashboard</a>
+</div>
+
+<!-- Course Header -->
+<div class="glass-card p-8 mb-8 fade-up-delay-1 relative overflow-hidden">
+    <div class="absolute -right-20 -top-20 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-10 right-20 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
+    
+    <div class="flex gap-3 mb-4 relative z-10">
+        <span class="px-2.5 py-1 bg-white/10 border border-white/10 rounded uppercase text-xs font-bold tracking-widest text-slate-200">{{ course.code }}</span>
+        <span class="px-2.5 py-1 bg-indigo-500/20 border border-indigo-500/30 rounded uppercase text-xs font-bold tracking-widest text-indigo-300">{{ course.credits }} Credits</span>
+    </div>
+    <h1 class="font-heading text-3xl font-black text-white mb-2 relative z-10">{{ course.title }}</h1>
+    <p class="text-slate-400 max-w-3xl relative z-10 text-sm leading-relaxed">{{ course.description }}</p>
+    
+    <div class="mt-6 flex items-center gap-3 relative z-10">
+        <div class="w-8 h-8 rounded border border-white/20 bg-slate-800 flex items-center justify-center text-xs font-bold text-slate-300">
+            {{ instructor.name[0]|upper }}
+        </div>
+        <div class="text-sm">
+            <div class="text-slate-300 font-medium">Instructor</div>
+            <div class="text-white">{{ instructor.name }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="glass-card p-6 fade-up-delay-2">
+    <div class="flex flex-wrap gap-2 border-b border-white/10 mb-6">
+        <button onclick="switchTab('tab-units')" class="tab-btn px-4 py-3 font-semibold text-sm active border-b-2 border-indigo-500 text-indigo-400 transition-colors">Units & Lessons</button>
+        <button onclick="switchTab('tab-assignments')" class="tab-btn px-4 py-3 font-semibold text-sm text-slate-400 hover:text-slate-200 transition-colors">Assignments</button>
+        <button onclick="switchTab('tab-grades')" class="tab-btn px-4 py-3 font-semibold text-sm text-slate-400 hover:text-slate-200 transition-colors">Grades</button>
+        <button onclick="switchTab('tab-attendance')" class="tab-btn px-4 py-3 font-semibold text-sm text-slate-400 hover:text-slate-200 transition-colors">Attendance</button>
+    </div>
+
+    <!-- Units Tab -->
+    <div id="tab-units" class="tab-content transition-opacity duration-300">
+        <div class="space-y-4 max-w-4xl">
+            {% for u in course.units %}
+            <details class="group bg-white/5 border border-white/5 rounded-xl cursor-pointer [&_summary::-webkit-details-marker]:hidden">
+                <summary class="flex justify-between items-center font-medium p-4 text-slate-200 uppercase text-sm tracking-wide group-open:bg-white/5 transition-colors">
+                    <span>Unit {{ u.unit_no }}: {{ u.title }}</span>
+                    <span class="transition group-open:rotate-180">▼</span>
+                </summary>
+                <div class="text-sm p-4 pt-0 border-t border-white/5 mt-2 space-y-2">
+                    {% for l in u.lessons %}
+                    <div class="flex items-center justify-between p-3 bg-black/20 rounded-lg hover:bg-black/30 transition-colors">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" class="w-4 h-4 rounded border-white/20 bg-black/40 text-indigo-500 focus:ring-offset-0 focus:ring-0 cursor-pointer">
+                            <div>
+                                <div class="font-medium text-slate-300 w-full">{{ l.title }}</div>
+                                <div class="text-[10px] text-slate-500 uppercase flex gap-2 mt-1">
+                                    <span class="border border-slate-600 px-1 rounded">{{ l.type }}</span>
+                                    <span>{{ l.duration_mins }} mins</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="alert('Opening lesson viewer...')" class="text-indigo-400 hover:text-indigo-300 text-xs font-bold uppercase tracking-widest border border-indigo-400/30 px-3 py-1.5 rounded-lg hover:bg-indigo-400/10 transition-colors">View</button>
+                    </div>
+                    {% endfor %}
+                </div>
+            </details>
+            {% else %}
+            <p class="text-slate-500 italic">No units specified yet.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Assignments Tab -->
+    <div id="tab-assignments" class="tab-content hidden transition-opacity duration-300">
+        <div class="overflow-x-auto rounded-lg border border-white/5">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Type</th>
+                        <th>Deadline</th>
+                        <th>Status</th>
+                        <th>Marks</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in course.assignments %}
+                        {% if a.published %}
+                        {% set sub = submissions.get(a.assignment_id|string) %}
+                        <tr>
+                            <td class="font-medium">
+                                {{ a.title }}
+                                {% if sub and sub.status == 'graded' and sub.feedback %}
+                                    <div class="text-xs text-indigo-300 mt-1 flex items-center gap-1"><span class="font-bold">Feedback:</span> {{ sub.feedback|truncate(40) }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if a.type == 'quiz' %}
+                                    <span class="text-[10px] uppercase tracking-wider font-bold text-purple-300 bg-purple-500/20 px-2 py-0.5 rounded border border-purple-500/30">Quiz</span>
+                                {% else %}
+                                    <span class="text-[10px] uppercase tracking-wider font-bold text-cyan-300 bg-cyan-500/20 px-2 py-0.5 rounded border border-cyan-500/30">File</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-sm font-mono text-slate-400">{{ a.deadline.strftime('%b %d, %Y') if a.deadline else 'No deadline' }}</td>
+                            <td>
+                                {% if not sub %}
+                                    <span class="badge-absent text-[10px]">Not Submitted</span>
+                                {% elif sub.status == 'graded' %}
+                                    <span class="badge-present text-[10px]">Graded</span>
+                                {% else %}
+                                    <span class="badge-late text-[10px]">Submitted/Pending</span>
+                                {% endif %}
+                            </td>
+                            <td class="font-bold text-white">
+                                {% if sub and sub.status == 'graded' %}{{ sub.marks_obtained }} <span class="text-xs text-slate-500 font-normal">/ {{ a.total_marks }}</span>{% else %}- <span class="text-xs text-slate-500 font-normal">/ {{ a.total_marks }}</span>{% endif %}
+                            </td>
+                            <td class="text-right">
+                                {% if not sub %}
+                                    {% if a.type == 'quiz' %}
+                                        <a href="{{ url_for('students.take_quiz', course_id=course._id, assignment_id=a.assignment_id) }}" class="btn-primary py-1.5 px-4 text-xs inline-block">Start</a>
+                                    {% else %}
+                                        <a href="{{ url_for('students.submit_assignment', course_id=course._id, assignment_id=a.assignment_id) }}" class="btn-ghost py-1.5 px-4 text-xs text-indigo-300 border-indigo-500/30 hover:bg-indigo-500/10 inline-block">Upload</a>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-xs text-slate-500 font-semibold px-4 py-1.5 border border-transparent">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endif %}
+                    {% else %}
+                    <tr><td colspan="6" class="text-center py-6 text-slate-500">No assignments published yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Grades Tab -->
+    <div id="tab-grades" class="tab-content hidden transition-opacity duration-300">
+        {% if grades %}
+        <div class="grid grid-cols-2 gap-8 mb-8">
+            <div class="glass-card p-6 border border-emerald-500/20 bg-emerald-500/5">
+                <h3 class="text-slate-400 text-xs font-semibold uppercase tracking-widest mb-2">Final Grade Letter</h3>
+                <div class="flex items-end gap-3">
+                    <span class="font-heading font-black text-6xl grade-{{ grades.grade | replace('+', 'p') }} leading-none">{{ grades.grade }}</span>
+                    <span class="text-sm font-bold tracking-widest uppercase mb-1 {% if grades.result == 'pass' %}text-emerald-400{% elif grades.result == 'withheld' %}text-amber-400{% else %}text-red-400{% endif %}">[{{ grades.result }}]</span>
+                </div>
+            </div>
+            
+            <div class="grid grid-rows-2 gap-4">
+                <div class="bg-black/20 border border-white/5 rounded-xl p-4 flex justify-between items-center">
+                    <span class="text-sm text-slate-400 uppercase tracking-widest font-semibold">Internal Total</span>
+                    <span class="font-mono text-xl font-bold">{{ grades.internal_total_obtained }}<span class="text-sm text-slate-500 font-normal">/{{ grades.internal_total_max }}</span></span>
+                </div>
+                <div class="bg-black/20 border border-white/5 rounded-xl p-4 flex justify-between items-center">
+                    <span class="text-sm text-slate-400 uppercase tracking-widest font-semibold">External (Exam)</span>
+                    <span class="font-mono text-xl font-bold text-white">{{ grades.external_score_out_of_50 if grades.external_score_out_of_50 != None else '-' }}<span class="text-sm text-slate-500 font-normal">/50</span></span>
+                </div>
+            </div>
+        </div>
+        
+        <h4 class="font-semibold text-slate-300 mb-3">Internal Component Breakdown</h4>
+        <div class="overflow-x-auto rounded-lg border border-white/5">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Component</th>
+                        <th>Score</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for asc in grades.assignment_scores %}
+                    <tr>
+                        <td>{{ asc.title }}</td>
+                        <td class="font-mono">{{ asc.marks }} / {{ asc.max_marks }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        {% else %}
+        <div class="text-center py-12 px-6 bg-white/5 border border-white/5 rounded-xl max-w-2xl mx-auto mt-6">
+            <div class="text-5xl mb-4 opacity-50">📑</div>
+            <h3 class="font-heading font-bold text-xl mb-2 text-slate-200">Final grades have not been published</h3>
+            <p class="text-sm text-slate-400">Your instructor is still finalizing the marks for this course. Please check your assignments tab for individual scores.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Attendance Tab -->
+    <div id="tab-attendance" class="tab-content hidden transition-opacity duration-300">
+        <div class="flex gap-8 mb-6">
+            <div class="shrink-0 w-48 relative">
+                <div class="absolute inset-0 flex items-center justify-center flex-col shadow-inner rounded-full -z-10">
+                    <span class="text-3xl font-heading font-black {% if course_att_pct < 75 %}text-red-400{% else %}text-emerald-400{% endif %}">{{ course_att_pct|round|int }}%</span>
+                    <span class="text-[9px] uppercase tracking-widest font-bold text-slate-500 mt-1">Overall</span>
+                </div>
+                <canvas id="attDonutChart" width="180" height="180"></canvas>
+            </div>
+            
+            <div class="flex-1 overflow-y-auto max-h-[300px] rounded-lg border border-white/5 custom-scrollbar">
+                <table class="glass-table w-full">
+                    <thead class="sticky top-0 bg-[#0a0f1e]/90 backdrop-blur">
+                        <tr>
+                            <th>Date</th>
+                            <th>Topic</th>
+                            <th class="text-right">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in attendance %}
+                        <tr>
+                            <td class="text-sm text-slate-400">{{ r.date.strftime('%b %d, %Y') }}</td>
+                            <td>{{ r.topic }}</td>
+                            <td class="text-right">
+                                {% if r.status == 'present' %}<span class="badge-present text-[10px]">Present</span>
+                                {% elif r.status == 'late' %}<span class="badge-late text-[10px]">Late</span>
+                                {% elif r.status == 'excused' %}<span class="badge-excused text-[10px]">Excused</span>
+                                {% else %}<span class="badge-absent text-[10px]">Absent</span>{% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3" class="text-center py-6 text-slate-500">No attendance records yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        {% if course_att_pct < 75 %}
+        <div class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 mt-6">
+            <div class="flex items-start gap-3">
+                <div class="text-red-400 mt-0.5">⚠️</div>
+                <div>
+                    <h4 class="text-red-300 font-bold text-sm mb-1">Attendance Warning</h4>
+                    <p class="text-red-200/70 text-xs leading-relaxed">Your attendance is below the 75% threshold mandated by the university. If this is not corrected, your final result will be withheld and you will not pass the course.</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+/* Custom scrollbar for tables */
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+</style>
+
+<script>
+    // Attendance donut
+    const ctx = document.getElementById('attDonutChart');
+    if (ctx) {
+        const p = {{ course_att_pct|default(100) }};
+        const color = p < 75 ? '#ef4444' : '#10b981'; // red or emerald
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Attended', 'Missed'],
+                datasets: [{
+                    data: [p, 100 - p],
+                    backgroundColor: [color, 'rgba(255, 255, 255, 0.05)'],
+                    borderWidth: 0,
+                    cutout: '80%'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { enabled: false } },
+                animation: { animateScale: true }
+            }
+        });
+    }
+</script>
+{% endblock %}

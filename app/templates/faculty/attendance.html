@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Mark Attendance - {{ course.code }}{% endblock %}
+
+{% block content %}
+<div class="mb-6 fade-up">
+    <a href="{{ url_for('faculty.dashboard') }}" class="text-sm text-slate-400 hover:text-white">&larr; Back to Dashboard</a>
+</div>
+
+<div class="grid grid-cols-3 gap-8">
+    <div class="col-span-2 space-y-6 fade-up-delay-1">
+        <div class="glass-card p-6">
+            <h3 class="font-heading text-lg font-bold mb-6 border-b border-white/5 pb-4">New Session</h3>
+            
+            <form method="POST" action="{{ url_for('faculty.attendance', course_id=course._id) }}">
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">Session Date</label>
+                        <input type="date" name="session_date" required class="glass-input bg-navy-900" id="dateInput">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">Type</label>
+                        <select name="session_type" class="glass-input bg-navy-900">
+                            <option value="lecture">Lecture</option>
+                            <option value="lab">Lab</option>
+                            <option value="tutorial">Tutorial</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-2">Topic Covered</label>
+                        <input type="text" name="topic_covered" required class="glass-input" placeholder="e.g. Binary Trees">
+                    </div>
+                </div>
+
+                <div class="mb-4 flex justify-between items-end">
+                    <h4 class="font-bold text-slate-300">Student Roster</h4>
+                    <button type="button" onclick="document.querySelectorAll('input[value=present]').forEach(r => r.checked = true)" class="text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg border border-white/10 transition-colors">Mark All Present</button>
+                </div>
+                
+                <div class="overflow-x-auto rounded-lg border border-white/5 mb-6">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Name</th>
+                                <th class="text-right">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for s in students %}
+                            <tr>
+                                <td class="font-mono text-slate-400">{{ s.roll_no }}</td>
+                                <td class="font-medium">{{ s.name }}</td>
+                                <td class="text-right">
+                                    <div class="inline-flex rounded-lg bg-black/20 p-1 border border-white/5">
+                                        <label class="cursor-pointer px-3 py-1 text-xs rounded-md has-[:checked]:bg-emerald-500/20 has-[:checked]:text-emerald-300 has-[:checked]:font-bold transition-all">
+                                            <input type="radio" name="status_{{ s._id }}" value="present" class="hidden" checked> P
+                                        </label>
+                                        <label class="cursor-pointer px-3 py-1 text-xs rounded-md has-[:checked]:bg-red-500/20 has-[:checked]:text-red-300 has-[:checked]:font-bold transition-all">
+                                            <input type="radio" name="status_{{ s._id }}" value="absent" class="hidden"> A
+                                        </label>
+                                        <label class="cursor-pointer px-3 py-1 text-xs rounded-md has-[:checked]:bg-amber-500/20 has-[:checked]:text-amber-300 has-[:checked]:font-bold transition-all">
+                                            <input type="radio" name="status_{{ s._id }}" value="late" class="hidden"> L
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="3" class="text-center py-4 text-slate-500">No students enrolled.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="text-right">
+                    <button type="submit" class="btn-primary shadow-lg shadow-indigo-500/20 inline-flex items-center gap-2">
+                        <span>Save Attendance</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-span-1 fade-up-delay-2">
+        <div class="glass-card p-6 h-full border-t-[3px] border-t-purple-500">
+            <h3 class="font-heading text-lg font-bold mb-6">Past Sessions</h3>
+            <div class="space-y-3">
+                {% for p in past_sessions %}
+                <div class="p-3 bg-white/5 border border-white/5 rounded-xl hover:bg-white/[0.07] transition-all">
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="font-medium text-sm">{{ p.session_date.strftime('%d %b %Y') }}</div>
+                        <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 bg-black/30 px-2 py-0.5 rounded">{{ p.session_type }}</span>
+                    </div>
+                    <div class="text-xs text-slate-400 mb-2 truncate" title="{{ p.topic_covered }}">{{ p.topic_covered }}</div>
+                    <div class="flex justify-between items-center text-xs">
+                        <span class="text-slate-500">Present</span>
+                        <span class="font-mono font-bold {% if p.present_count/p.total_students < 0.5 %}text-red-400{% else %}text-emerald-400{% endif %}">{{ p.present_count }} / {{ p.total_students }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-sm text-slate-500 text-center pt-10">No past sessions recorded.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('dateInput').valueAsDate = new Date();
+</script>
+{% endblock %}

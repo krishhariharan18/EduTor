@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-8 fade-up">
+    <h2 class="font-heading text-2xl font-bold mb-1">Good morning, {{ current_user.name.split(' ')[0] }}</h2>
+    <p class="text-slate-400 text-sm" id="currentDate"></p>
+</div>
+
+<div class="grid grid-cols-4 gap-6 mb-8 fade-up-delay-1 text-center">
+    <!-- CGPA Card -->
+    <div class="glass-card p-6 stat-card border-purple-500/30">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Overall CGPA</h3>
+        <p class="text-4xl font-heading font-bold text-white">{{ cgpa }}</p>
+    </div>
+    <!-- Attendance Card -->
+    <div class="glass-card p-6 stat-card {% if att_pct < 75 %}border-red-500/50{% else %}border-emerald-500/30{% endif %}">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Attendance %</h3>
+        <p class="text-4xl font-heading font-bold {% if att_pct < 75 %}text-red-400{% else %}text-emerald-400{% endif %}">{{ att_pct }}%</p>
+    </div>
+    <div class="glass-card p-6 stat-card border-indigo-500/30">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Courses Enrolled</h3>
+        <p class="text-4xl font-heading font-bold text-white">{{ my_courses|length }}</p>
+    </div>
+    <div class="glass-card p-6 stat-card {% if pending_assignments|length > 0 %}border-amber-500/30{% endif %}">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Pending Assignments</h3>
+        <p class="text-4xl font-heading font-bold text-amber-400">{{ pending_assignments|length }}</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-3 gap-8 mb-8">
+    <div class="col-span-2 fade-up-delay-2">
+        <h3 class="font-heading text-lg font-bold mb-4">Active Courses</h3>
+        <div class="grid grid-cols-2 gap-4">
+            {% for c in my_courses %}
+            <div class="glass-card p-5 group flex flex-col h-full relative overflow-hidden">
+                <div class="absolute -right-4 -top-4 w-24 h-24 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-full blur-xl group-hover:bg-indigo-500/20 transition-all"></div>
+                
+                <span class="inline-block px-2 py-1 bg-white/5 text-slate-300 rounded text-[10px] uppercase font-bold tracking-wider mb-2 border border-white/10 w-fit">{{ c.code }}</span>
+                <h4 class="font-heading text-base font-bold text-white mb-4 pr-6">{{ c.title }}</h4>
+                
+                <div class="mt-auto">
+                    <div class="flex justify-between items-end mb-2">
+                        <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Progress</span>
+                        <span class="text-xs font-bold text-indigo-300">0%</span>
+                    </div>
+                    <div class="progress-bar mb-4"><div class="progress-fill" style="width: 0%;"></div></div>
+                    
+                    <a href="{{ url_for('students.course_detail', course_id=c._id) }}" class="btn-ghost w-full block text-center py-2 text-xs border border-indigo-500/20 hover:border-indigo-500/50 hover:bg-indigo-500/10 text-indigo-200">
+                        View Details
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <div class="col-span-1 space-y-8 fade-up-delay-3">
+        <!-- Deadlines -->
+        <div class="glass-card p-5 border-l-[3px] border-l-amber-500">
+            <h3 class="font-heading font-bold mb-4 flex items-center justify-between">
+                <span>Upcoming Deadlines</span>
+                <span class="text-xs font-normal text-slate-400 px-2 py-0.5 bg-white/5 rounded">7 Days</span>
+            </h3>
+            <div class="space-y-3">
+                {% for a in upcoming_deadlines %}
+                <div class="text-sm border-b border-white/5 pb-2 last:border-0 last:pb-0">
+                    <div class="font-medium text-amber-200 truncate">{{ a.title }}</div>
+                    <div class="flex justify-between items-center mt-1">
+                        <span class="text-xs text-slate-400">{{ a.course_title }}</span>
+                        <span class="text-[10px] font-mono text-slate-300 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">{{ a.deadline.strftime('%b %d') }}</span>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-xs text-slate-500 text-center py-4">No imminent deadlines.</div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Recent Grades Feed -->
+        <div class="glass-card p-5 border-l-[3px] border-l-emerald-500">
+            <h3 class="font-heading font-bold mb-4">Recent Grades</h3>
+            <div class="space-y-3">
+                {% for g in recent_grades %}
+                <div class="flex justify-between items-center p-2 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                    <div>
+                        <div class="font-bold text-sm">{{ g.course_code }} Final</div>
+                        <div class="text-[10px] text-slate-400 uppercase tracking-widest">Total: {{ g.total_score }}/100</div>
+                    </div>
+                    <div class="font-heading font-black text-xl grade-{{ g.grade | replace('+', 'p') }}">{{ g.grade }}</div>
+                </div>
+                {% else %}
+                <div class="text-xs text-slate-500 text-center py-4">No recent grades published.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', options);
+</script>
+{% endblock %}

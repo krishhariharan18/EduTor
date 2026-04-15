@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-4 gap-6 mb-8 fade-up text-center">
+    <div class="glass-card p-6 stat-card">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Total Students</h3>
+        <p class="text-4xl font-heading font-bold text-white">{{ total_students }}</p>
+    </div>
+    <div class="glass-card p-6 stat-card">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Total Faculty</h3>
+        <p class="text-4xl font-heading font-bold text-white">{{ total_faculty }}</p>
+    </div>
+    <div class="glass-card p-6 stat-card">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Active Courses</h3>
+        <p class="text-4xl font-heading font-bold text-white">{{ active_courses }}</p>
+    </div>
+    <div class="glass-card p-6 stat-card border-amber-500/30">
+        <h3 class="text-slate-400 text-sm font-semibold uppercase tracking-widest mb-2">Pending Approvals</h3>
+        <p class="text-4xl font-heading font-bold text-amber-400">{{ pending_count }}</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-3 gap-8">
+    <div class="col-span-2 glass-card p-6 fade-up-delay-1">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="font-heading text-lg font-bold">Pending Users</h3>
+            <a href="{{ url_for('admin.users') }}" class="text-sm text-indigo-400 hover:text-indigo-300">View All</a>
+        </div>
+        
+        {% if pending_users %}
+        <div class="overflow-x-auto rounded-lg border border-white/5">
+            <table class="glass-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Registered</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in pending_users %}
+                    <tr>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-xs font-bold text-indigo-300 uppercase">
+                                    {{ u.name[0] }}
+                                </div>
+                                <span class="font-medium">{{ u.name }}</span>
+                            </div>
+                        </td>
+                        <td class="text-slate-400">{{ u.email }}</td>
+                        <td>
+                            <span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-1 rounded text-xs uppercase tracking-wider font-semibold">
+                                {{ u.role }}
+                            </span>
+                        </td>
+                        <td class="text-slate-400 text-sm">{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else 'N/A' }}</td>
+                        <td class="text-right">
+                            <form action="{{ url_for('admin.approve_user', user_id=u._id) }}" method="POST" class="inline">
+                                <button type="submit" class="btn-primary py-1.5 px-3 text-xs bg-gradient-to-r from-emerald-500 to-emerald-600 shadow-emerald-500/20">Approve</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-10 bg-white/5 rounded-lg border border-white/5">
+            <p class="text-slate-400">All caught up! No pending approvals.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="col-span-1 glass-card p-6 fade-up-delay-2">
+        <h3 class="font-heading text-lg font-bold mb-6">Quick Links</h3>
+        <div class="space-y-3">
+            <a href="{{ url_for('admin.users') }}" class="block p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors group">
+                <div class="font-semibold text-indigo-300 group-hover:text-indigo-200">Manage Users</div>
+                <div class="text-sm text-slate-400 mt-1">Suspend or approve accounts</div>
+            </a>
+            <a href="{{ url_for('analytics.dashboard') }}" class="block p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors group">
+                <div class="font-semibold text-purple-300 group-hover:text-purple-200">View Analytics</div>
+                <div class="text-sm text-slate-400 mt-1">Campus wide statistics</div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

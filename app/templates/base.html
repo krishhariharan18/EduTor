@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduTor LMS</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              fontFamily: {
+                heading: ['Syne', 'sans-serif'],
+                body: ['DM Sans', 'sans-serif'],
+              },
+              colors: {
+                navy: { 950: '#0a0f1e', 900: '#0d1627', 800: '#111d35', 700: '#1a2744' },
+                glass: { DEFAULT: 'rgba(255,255,255,0.05)', hover: 'rgba(255,255,255,0.08)' },
+              },
+              backdropBlur: { glass: '12px' },
+            }
+          }
+        }
+    </script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+</head>
+<body class="font-body text-slate-200">
+
+    {% if current_user.is_authenticated and current_user.status == 'active' %}
+    <!-- Sidebar -->
+    <aside class="sidebar flex flex-col">
+        <div class="mb-10 text-center">
+            <h1 class="font-heading font-bold text-2xl tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">EduTor</h1>
+        </div>
+        
+        <div class="flex items-center gap-3 mb-8 px-2">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-sm font-bold shadow-lg">
+                {{ current_user.name[0] | upper }}
+            </div>
+            <div>
+                <div class="text-sm font-bold text-white">{{ current_user.name }}</div>
+                <div class="text-xs text-indigo-300 uppercase tracking-widest">{{ current_user.role }}</div>
+            </div>
+        </div>
+
+        <nav class="flex-1 space-y-2">
+            {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
+                Dashboard
+            </a>
+            <a href="{{ url_for('admin.users') }}" class="nav-item {% if request.endpoint == 'admin.users' %}active{% endif %}">
+                Users
+            </a>
+            <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
+                Analytics
+            </a>
+            
+            {% elif current_user.role == 'faculty' %}
+            <a href="{{ url_for('faculty.dashboard') }}" class="nav-item {% if request.endpoint == 'faculty.dashboard' %}active{% endif %}">
+                Dashboard
+            </a>
+            <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
+                My Analytics
+            </a>
+            
+            {% elif current_user.role == 'student' %}
+            <a href="{{ url_for('students.dashboard') }}" class="nav-item {% if request.endpoint == 'students.dashboard' %}active{% endif %}">
+                Dashboard
+            </a>
+            <a href="{{ url_for('analytics.dashboard') }}" class="nav-item {% if request.endpoint == 'analytics.dashboard' %}active{% endif %}">
+                My Analytics
+            </a>
+            {% endif %}
+        </nav>
+
+        <div class="mt-auto pt-6 border-t border-white/5">
+            <a href="{{ url_for('auth.logout') }}" class="nav-item text-red-400 hover:bg-red-500/10 hover:border-red-500 hover:text-red-300">
+                Sign Out
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="ml-[240px] flex-1 p-8 min-h-screen">
+        <header class="mb-8 flex justify-between items-center bg-white/5 backdrop-blur-md rounded-2xl p-4 border border-white/10 glass-card">
+            <h2 class="font-heading text-xl font-bold">{{ self.title() if self.title else 'Dashboard' }}</h2>
+        </header>
+        
+        <div class="flash-messages mb-6">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        {% set color = 'blue' %}
+                        {% if category == 'success' %}{% set color = 'emerald' %}{% endif %}
+                        {% if category == 'danger' %}{% set color = 'red' %}{% endif %}
+                        {% if category == 'warning' %}{% set color = 'amber' %}{% endif %}
+                        
+                        <div class="alert bg-{{ color }}-500/20 border border-{{ color }}-500/30 text-{{ color }}-200 px-4 py-3 rounded-xl mb-3 flex justify-between items-center transition-opacity duration-300">
+                            <div>{{ message }}</div>
+                            <button onclick="this.parentElement.remove()" class="text-{{ color }}-300 hover:text-{{ color }}-100">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+    
+    {% else %}
+    <!-- Public / Unauthenticated Space -->
+    <div class="flash-messages absolute top-4 right-4 z-50 w-80">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% set color = 'indigo' %}
+                    {% if category == 'success' %}{% set color = 'emerald' %}{% endif %}
+                    {% if category == 'danger' %}{% set color = 'red' %}{% endif %}
+                    {% if category == 'warning' %}{% set color = 'amber' %}{% endif %}
+                    
+                    <div class="alert bg-{{ color }}-500/20 border border-{{ color }}-500/30 text-{{ color }}-200 px-4 py-3 rounded-xl mb-3 flex justify-between items-center transition-opacity duration-300 backdrop-blur-md shadow-xl">
+                        <span class="text-sm font-medium">{{ message }}</span>
+                        <button onclick="this.parentElement.remove()" class="text-{{ color }}-300 hover:text-{{ color }}-100 text-lg">&times;</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+    {% block public_content %}{% endblock %}
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
